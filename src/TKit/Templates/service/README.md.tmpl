@@ -1,0 +1,12 @@
+# {{ServiceName}}
+
+```bash
+dotnet run --project src/{{ServiceName}}
+docker build -t {{service-name}}:0.1.0 .
+kubectl apply -f deploy/k8s.yaml
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `/health/live` | The process responds. Failing restarts the pod. |
+| `/health/ready` | Dependencies are reachable. Failing stops traffic to the pod. |

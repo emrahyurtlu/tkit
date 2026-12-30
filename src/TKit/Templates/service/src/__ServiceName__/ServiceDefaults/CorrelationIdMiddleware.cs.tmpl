@@ -1,0 +1,33 @@
+namespace {{ServiceName}}.ServiceDefaults;
+
+/// <summary>Carries one id through logs, error responses and the response header.</summary>
+public sealed class CorrelationIdMiddleware(RequestDelegate next, ILogger<CorrelationIdMiddleware> logger)
+{
+    public const string HeaderName = "X-Correlation-Id";
+    private const int MaxLength = 64;
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var incoming = context.Request.Headers[HeaderName].ToString();
+        var correlationId = IsSafe(incoming) ? incoming : Guid.NewGuid().ToString("N");
+
+        context.TraceIdentifier = correlationId;
+
+        // OnStarting, because the exception handler clears headers that were set earlier.
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers[HeaderName] = correlationId;
+            return Task.CompletedTask;
+        });
+
+        using (logger.BeginScope(new Dictionary<string, object> { ["CorrelationId"] = correlationId }))
+        {
+            await next(context);
+        }
+    }
+
+    // The caller controls this value and it goes into the logs.
+    private static bool IsSafe(string value) =>
+        value.Length is > 0 and <= MaxLength
+        && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+}

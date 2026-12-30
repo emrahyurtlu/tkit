@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tkit.slnx -c Release
+
+  # Unit tests cannot prove that the generated service builds, so this job uses the packed
+  # tool the way a developer would: install, scaffold, build the image, call the endpoints.
+  end-to-end:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the packed tool
+        run: |
+          dotnet pack src/TKit -c Release
+          dotnet tool install EmrahYurtlu.TKit --tool-path ./tool --source ./artifacts
+      - name: Scaffold and check a service
+        run: |
+          ./tool/tkit new service LoanApplication -o ./out
+          ./tool/tkit check ./out/LoanApplication
+      - name: Build and run the image
+        run: |
+          docker build -t loan-application:ci ./out/LoanApplication
+          docker run -d --name service -p 8080:8080 --read-only --tmpfs /tmp loan-application:ci
+          curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/health/ready
+          curl --fail --silent http://localhost:8080/health/live
+      - name: Service log
+        if: always()
+        run: docker logs service

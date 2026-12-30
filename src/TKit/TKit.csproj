@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>tkit</AssemblyName>
+    <RootNamespace>TKit</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>tkit</ToolCommandName>
+    <PackageId>EmrahYurtlu.TKit</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Emrah Yurtlu</Authors>
+    <Description>Scaffolds production-ready .NET services and checks them against team standards.</Description>
+    <RepositoryUrl>https://github.com/emrahyurtlu/tkit</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)../../artifacts</PackageOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" Version="2.0.0" />
+    <InternalsVisibleTo Include="TKit.Tests" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+  <!-- Templates travel inside the assembly, so the installed tool has no loose files to lose.
+       LogicalName keeps the relative path; the default name would flatten folders into dots.
+       WithCulture=false: otherwise MSBuild reads the "cs" in Program.cs.tmpl as Czech and moves
+       the file into a satellite assembly. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Templates/**/*.tmpl" LogicalName="%(RecursiveDir)%(Filename)" WithCulture="false" />
+  </ItemGroup>
+
+</Project>

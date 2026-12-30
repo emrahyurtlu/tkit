@@ -1,0 +1,11 @@
+using {{ServiceName}}.ServiceDefaults;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+
+var app = builder.Build();
+app.UseServiceDefaults();
+
+app.MapGet("/", () => new { service = "{{service-name}}" });
+
+app.Run();

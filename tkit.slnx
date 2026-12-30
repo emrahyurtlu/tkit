@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TKit/TKit.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TKit.Tests/TKit.Tests.csproj" />
+  </Folder>
+</Solution>

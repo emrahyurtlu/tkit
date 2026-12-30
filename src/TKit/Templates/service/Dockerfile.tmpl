@@ -1,0 +1,19 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /repo
+
+# Restore is a separate layer, so a code change does not download packages again.
+COPY Directory.Build.props ./
+COPY src/{{ServiceName}}/{{ServiceName}}.csproj src/{{ServiceName}}/
+RUN dotnet restore src/{{ServiceName}}/{{ServiceName}}.csproj
+
+COPY src/ src/
+RUN dotnet publish src/{{ServiceName}}/{{ServiceName}}.csproj -c Release --no-restore -o /app
+
+# Chiseled: no shell and no package manager. "extra" keeps ICU and time zones,
+# which culture-aware formatting needs (tr-TR, for example).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
+WORKDIR /app
+COPY --from=build /app ./
+USER $APP_UID
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "{{ServiceName}}.dll"]

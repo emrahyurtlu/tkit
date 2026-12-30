@@ -1,0 +1,40 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+namespace {{ServiceName}}.ServiceDefaults;
+
+/// <summary>Logging, errors and health behave the same way in every service.</summary>
+public static class ServiceDefaultsExtensions
+{
+    private const string ReadyTag = "ready";
+
+    public static WebApplicationBuilder AddServiceDefaults(this WebApplicationBuilder builder)
+    {
+        // One JSON object per line on stdout, so any log collector can read it.
+        builder.Logging.ClearProviders();
+        builder.Logging.AddJsonConsole(options => options.IncludeScopes = true);
+
+        builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+            context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.TraceIdentifier);
+
+        // Add dependencies here with the "ready" tag, for example a database check.
+        builder.Services.AddHealthChecks()
+            .AddCheck("startup", () => HealthCheckResult.Healthy(), tags: [ReadyTag]);
+
+        return builder;
+    }
+
+    public static WebApplication UseServiceDefaults(this WebApplication app)
+    {
+        app.UseMiddleware<CorrelationIdMiddleware>();
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
+
+        // Liveness runs no checks: if it looked at the database, a database outage would make
+        // Kubernetes restart every healthy pod. Readiness only takes the pod out of traffic.
+        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) });
+
+        return app;
+    }
+}

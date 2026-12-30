@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{service-name}}
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: {{service-name}}
+  template:
+    metadata:
+      labels:
+        app: {{service-name}}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        # The app user of the .NET images. Kubernetes needs the number to verify non-root.
+        runAsUser: 1654
+      containers:
+        - name: {{service-name}}
+          # Replaced by the pipeline with the image built from the commit.
+          image: {{service-name}}:0.1.0
+          ports:
+            - containerPort: 8080
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+          # Starting values. Set them from measured usage.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{service-name}}
+spec:
+  selector:
+    app: {{service-name}}
+  ports:
+    - port: 80
+      targetPort: 8080
